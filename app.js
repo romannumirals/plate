@@ -172,10 +172,10 @@ function renderJourney(){
  if(!done)$('jDueT').textContent=wd===today()?"It's weigh-in day. Step on the scale and log it.":`Your weekly weigh-in is due (since ${parseKey(wd).toLocaleDateString(undefined,{weekday:'long'})}).`;
  $('sPct').textContent=j.none?'Set':r0(j.pct)+'%';
  if(j.none){
-  $('jPct').textContent='No goal yet';$('jSub').textContent='Set a goal weight in Goals to see your timeline.';
-  $('jFig').innerHTML='';$('jBar').style.width='0';$('jMs').innerHTML='';$('wInfo').textContent='';
+  $('wsvg').style.display='none';$('jPct').textContent='No goal yet';$('jSub').textContent='Set a goal weight in Goals to see your timeline.';
+  $('jFig').innerHTML='<button type="button" class="go" id="jSet" style="grid-column:1/-1">Set goal weight</button>';$('jSet').onclick=()=>{$('gear').click();setTimeout(()=>G('gGW').focus(),300)};$('jBar').style.width='0';$('jMs').innerHTML='';$('wInfo').textContent='';
  }else{
-  $('jPct').textContent=r0(j.pct)+'%';
+  $('wsvg').style.display='';  $('jPct').textContent=r0(j.pct)+'%';
   $('jSub').textContent=`of the way from ${fmtW(j.sw)} to ${fmtW(j.gw)} ${u}`;
   const togo=j.pct>=100?0:Math.abs(j.gw-j.curW);
   $('jFig').innerHTML=[['Start',fmtW(j.sw),short(j.sd)],['Now',fmtW(j.curW),j.pts.length?'7-day average':'no weigh-in yet'],['To go',wDisp(togo).toFixed(1),u],['Goal date',j.gd?short(j.gd):'Not set',j.gd?'projected':'check your aim']].map(([a,b,c])=>`<div><span>${a}</span><b>${esc(b)}</b><small>${esc(c)}</small></div>`).join('');
@@ -532,7 +532,7 @@ $('strB').onclick=()=>{const d=day(cur);d.str=!d.str;save();render();if(d.str)to
 $('prev').onclick=()=>{cur=addDays(cur,-1);render()};
 $('next').onclick=()=>{if(cur<today()){cur=addDays(cur,1);render()}};
 $('wF').onsubmit=e=>{e.preventDefault();const v=+$('wI').value;const d=day(cur);if(v>0)d.weight=S.profile.units==='imperial'?v/LB:v;else delete d.weight;save();render();toast(v>0?'Weigh-in saved':'Weigh-in removed')};
-$('jDueB').onclick=()=>{cur=today();render();$('wI').scrollIntoView({block:'center'});$('wI').focus()};
+$('jDueB').onclick=()=>{cur=today();setView('prog');render();$('wI').scrollIntoView({block:'center'});$('wI').focus()};
 
 // ---------- daily check (rules, no AI) ----------
 function bestFor(k,maxKcal,n){
@@ -605,8 +605,9 @@ const syncStart=()=>{const wk=Object.keys(S.days).filter(k=>S.days[k].weight&&k<
 G('gW').addEventListener('input',syncStart);G('gW').addEventListener('change',syncStart);
 G('gRestart').onclick=()=>{const imp=G('gUnits').value==='imperial',w=jinfo().curW;G('gSD').value=today();G('gSW').value=(imp?w*LB:w).toFixed(1)};
 ['gSex','gAge','gH','gHin','gW','gGW','gAct','gAim','gPreg','gTrain','gMeals'].forEach(id=>{const f=()=>{if(['gW','gAct','gSex','gAge','gH','gHin'].includes(id))gTdee=0;G('gCalc').click()};G(id).addEventListener('change',f);if(G(id).tagName==='INPUT'&&G(id).type!=='checkbox')G(id).addEventListener('input',f)});
-$('gear').onclick=()=>{fillGoals();$('goals').showModal()};
+$('gear').onclick=()=>{fillGoals();pregVis();$('goals').showModal()};
 G('gX').onclick=()=>$('goals').close();
+const pregVis=()=>{$('gPregL').hidden=G('gSex').value!=='f';if(G('gSex').value!=='f')G('gPreg').checked=false};G('gSex').addEventListener('change',pregVis);
 G('gF').onsubmit=e=>{e.preventDefault();const p=readGoals(),t=calc(p);Object.assign(p,{perMeal:0,kcal:+G('tK').value||t.kcal,p:+G('tP').value||t.p,c:+G('tC').value||t.c,f:+G('tF').value||t.f,fib:+G('tFib').value||t.fib,water:+G('tW').value||t.water,str:+G('tS').value||t.str});S.profile=p;{const d=day(today());if(!d.weight)d.weight=p.w}save();$('goals').close();render();toast('Goals saved')};
 G('gF').addEventListener('submit',()=>{S.profile.mv=2;save()});
 
@@ -658,13 +659,14 @@ const e1rm=(kg,reps)=>reps>0&&reps<=12?kg*(1+reps/30):reps>12?kg*1.4:0;
 
 // view switching
 let view='food';
+const VIEWS={food:['foodV','tabFood'],prog:['progV','tabProg'],train:['trainV','tabTrain']};
 function setView(v){
- view=v;$('foodV').hidden=v!=='food';$('trainV').hidden=v!=='train';
- $('tabFood').classList.toggle('on',v==='food');$('tabTrain').classList.toggle('on',v==='train');
- $('tabFood').toggleAttribute('aria-current',v==='food');$('tabTrain').toggleAttribute('aria-current',v==='train');
- if(v==='train')rT();scrollTo(0,0);
- try{history.replaceState(null,'',v==='train'?'#training':location.pathname)}catch(e){}
+ view=v;for(const [k,[el,tab]] of Object.entries(VIEWS)){$(el).hidden=k!==v;$(tab).classList.toggle('on',k===v);$(tab).toggleAttribute('aria-current',k===v)}
+ if(v==='train')rT();if(v==='prog')render();scrollTo(0,0);
+ try{history.replaceState(null,'',v==='food'?location.pathname:'#'+(v==='train'?'training':'progress'))}catch(e){}
 }
+$('tabProg').onclick=()=>setView('prog');
+$('tabGoals').onclick=()=>$('gear').click();
 $('tabFood').onclick=()=>setView('food');
 $('tabAdd').onclick=()=>{if(view!=='food')setView('food');const i=$('descI');i.focus({preventScroll:true});document.querySelector('.add').scrollIntoView({block:'start',behavior:'smooth'});renderQSlot()};$('tabTrain').onclick=()=>setView('train');
 $('gear2').onclick=()=>$('gear').click();
@@ -873,10 +875,10 @@ $('hPasteB').onclick=async()=>{
  const r=importHealth(txt);
  toast(r==='none'?'No Plate Health data on the clipboard. Check the shortcut copies text starting with PLATE.':r==='empty'?'Nothing new to import.':'Imported '+[...new Set(r)].join(', ')+' from Apple Health');
 };
-if(location.hash==='#training')setView('train');
+if(location.hash==='#training')setView('train');else if(location.hash==='#progress')setView('prog');
 
 // ---------- start ----------
 setInterval(()=>{const t=today();if(t!==render.last){if(render.last&&cur===render.last)cur=t;render.last=t;render()}},60000);render.last=today();
 render();
-if(fresh)setTimeout(()=>{fillGoals();$('goals').showModal()},400);
+if(fresh)setTimeout(()=>$('gear').click(),400);
 }

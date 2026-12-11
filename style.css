@@ -234,3 +234,8 @@ html:has(dialog[open]){overflow:hidden}
  dialog:not(.cam):not(.rec)[open]{animation:sheetUp .22s ease-out}
 }
 @keyframes sheetUp{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+
+/* Goals lives in the bottom bar now */
+#gear,#gear2{display:none}
+details.more summary{color:var(--mute)}
+.tabs button{max-width:96px}

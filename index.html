@@ -69,11 +69,26 @@
   <div>
    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Meals</h2><button id="manual">Add manually</button></div>
    <div id="meals"></div>
+  </div>
+  <div>
    <div class="card" id="checkC">
     <h2>Daily check</h2>
     <ul class="check" id="check"></ul>
    </div>
   </div>
+ </div>
+
+
+</main>
+</div>
+<div id="progV" hidden>
+<header class="hero">
+ <div class="wrap">
+  <div class="top"><div class="logo">plate<span>.</span></div><b class="ttl">Progress</b><span style="width:60px"></span></div>
+ </div>
+</header>
+<main class="wrap" style="padding-top:22px">
+ <div class="cols">
   <div>
    <div class="card" id="jC">
     <h2>Your journey</h2>
@@ -88,6 +103,8 @@
     <h3 class="h3">Weekly weigh-ins</h3>
     <div id="jWeeks"></div>
    </div>
+  </div>
+  <div>
    <div class="card">
     <h2>This week</h2>
     <div class="row"><div class="big" id="avg">0</div><div class="muted">average calories on logged days</div></div>
@@ -101,7 +118,6 @@
    </div>
   </div>
  </div>
-
  <section class="how" id="how">
   <h2>How Plate sets your targets</h2>
   <div class="howgrid">
@@ -125,7 +141,6 @@
    </ul>
   </details>
  </section>
-
  <section class="how">
   <h2>Your data</h2>
   <p class="muted">Everything stays on this device. There is no account and nothing is stored on a server. Food searches and barcode lookups go to Open Food Facts, a free and open food database. Back up now and then, especially before changing phones.</p>
@@ -186,9 +201,11 @@
 </div>
 
 <nav class="tabs" aria-label="Sections">
- <button id="tabFood" class="on" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Food</button>
+ <button id="tabFood" class="on" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Today</button>
+ <button id="tabProg"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>Progress</button>
  <button id="tabAdd" class="tabAdd" aria-label="Add food"><span>+</span></button>
  <button id="tabTrain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Training</button>
+ <button id="tabGoals"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Goals</button>
 </nav>
 
 <dialog id="actD">
@@ -278,22 +295,26 @@
   <div class="dh"><h3>Your goals</h3><button type="button" id="gX" aria-label="Close">&#10005;</button></div>
   <div class="db">
    <div class="f2">
-    <label>Units<select id="gUnits"><option value="metric">kg, cm</option><option value="imperial">lb, ft/in</option></select></label>
     <label>Sex<select id="gSex"><option value="f">Female</option><option value="m">Male</option></select></label>
     <label>Age<input id="gAge" type="number" inputmode="numeric"></label>
     <label><span id="gHL">Height (cm)</span><span class="hh"><input id="gH" type="number" inputmode="numeric"><input id="gHin" type="number" inputmode="numeric" placeholder="in" aria-label="Height, inches" min="0" max="11" hidden></span></label>
     <label><span id="gWL">Weight (kg)</span><input id="gW" type="number" step="0.1" inputmode="decimal"></label>
-    <label>Goal weight<input id="gGW" type="number" step="0.1" inputmode="decimal"></label>
-    <label>Daily activity (job and steps)<select id="gAct"><option value="1.2">Mostly sitting</option><option value="1.375">Light, 1 to 3 workouts a week</option><option value="1.55">Active, 3 to 5 workouts a week</option><option value="1.725">Very active</option></select></label>
-    <label>Training<select id="gTrain"><option value="none">No weights yet</option><option value="lift">Lifting 2 to 3 times a week</option><option value="lift4">Lifting 4 or more times a week</option><option value="endur">Running, cycling or sports</option></select></label>
+    <label><span id="gGWL">Goal weight</span><input id="gGW" type="number" step="0.1" inputmode="decimal"></label>
+    <label>Aim<select id="gAim"><option value="lose1">Lose fast</option><option value="lose05">Lose steadily</option><option value="maintain">Maintain</option><option value="gain">Build muscle</option></select></label>
+    <label>Daily activity<select id="gAct"><option value="1.2">Mostly sitting</option><option value="1.375">Light</option><option value="1.55">Active</option><option value="1.725">Very active</option></select></label>
+    <label>Training<select id="gTrain"><option value="none">No weights</option><option value="lift">Lift 2 to 3 days</option><option value="lift4">Lift 4+ days</option><option value="endur">Cardio or sports</option></select></label>
+   </div>
+   <details class="more" style="margin-top:12px"><summary>More options</summary>
+   <div class="f2" style="margin-top:8px">
     <label>Meals a day<select id="gMeals"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
-    <label>Aim<select id="gAim"><option value="lose1">Lose faster (1% a week)</option><option value="lose05">Lose steadily (0.5% a week)</option><option value="maintain">Maintain</option><option value="gain">Build muscle</option></select></label>
+    <label>Units<select id="gUnits"><option value="metric">kg, cm</option><option value="imperial">lb, ft/in</option></select></label>
     <label>Weigh-in day<select id="gWday"></select></label>
-    <label class="chk"><input type="checkbox" id="gPreg"> Pregnant or breastfeeding</label>
+    <label class="chk" id="gPregL"><input type="checkbox" id="gPreg"> Pregnant or breastfeeding</label>
     <label>Journey start<input id="gSD" type="date"></label>
     <label><span id="gSWL">Start weight (kg)</span><input id="gSW" type="number" step="0.1" inputmode="decimal"></label>
    </div>
    <button type="button" id="gRestart" style="margin-top:10px">Restart journey from today</button>
+   </details>
    <div class="warn" id="gWarn" hidden></div>
    <div class="card" style="margin:16px 0 0">
     <h3 style="margin:0 0 8px">Your plan</h3>
