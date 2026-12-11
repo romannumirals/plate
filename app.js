@@ -1,6 +1,23 @@
 'use strict';
 {
-const $=id=>document.getElementById(id);
+// If the page and this script are from different versions, never crash: a missing element becomes a harmless stand-in.
+const BUILD=8;
+const $=id=>document.getElementById(id)||(console.warn('Plate: missing #'+id),document.createElement(/^(g|t|a|w|bc|descI|sI|mName|rec)/.test(id)?'input':'div'));
+// Get the newest version: a stale page reloads itself once, and newer builds on the server trigger a refresh.
+async function freshen(force){
+ try{
+  const pageB=+(document.querySelector('meta[name=plate-build]')?.content||0);
+  let srvB=BUILD;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(r.ok)srvB=(await r.json()).build||BUILD}catch(e){}
+  const newest=Math.max(srvB,BUILD);
+  if((pageB<newest||BUILD<newest||force)&&sessionStorage.getItem('plate.reloaded')!==String(newest)){
+   sessionStorage.setItem('plate.reloaded',String(newest));
+   try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rg=await navigator.serviceWorker?.getRegistration();await rg?.update()}catch(e){}
+   location.replace(location.pathname+'?v='+newest+location.hash);
+  }
+ }catch(e){}
+}
+freshen();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')freshen()});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r0=n=>Math.round(+n||0);
 const pad=n=>String(n).padStart(2,'0');
