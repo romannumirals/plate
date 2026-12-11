@@ -9,12 +9,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plate">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="foodV">
 <header class="hero">
  <div class="wrap">
   <div class="top">
@@ -127,6 +130,112 @@
   <div class="row"><button id="exportB">Download backup</button><label class="btn2">Restore backup<input type="file" id="importI" accept="application/json,.json"></label></div>
  </section>
 </main>
+</div>
+<div id="trainV" hidden>
+<header class="hero">
+ <div class="wrap">
+  <div class="top">
+   <div class="logo">plate<span>.</span></div>
+   <b class="ttl">Training</b>
+   <button id="gear2">Goals</button>
+  </div>
+  <div class="tweek">
+   <div class="tring" id="tRing"></div>
+   <div class="grid4" id="tStats"></div>
+  </div>
+  <div class="tbars" id="tBars" aria-label="Active minutes each day this week"></div>
+  <div class="row" style="margin-top:16px">
+   <button class="btn" id="recB"><span class="dot"></span>Record</button>
+   <button class="btn2 onDark" id="logB">Log activity</button>
+  </div>
+ </div>
+</header>
+<div class="due" id="recResume" hidden style="margin:16px auto 0;max-width:1120px"><span>A recording was interrupted. Pick up where you left off?</span><button id="recResumeB">Resume</button><button id="recDropB" class="ghost">Discard</button></div>
+<div class="due" id="hPaste" hidden style="margin:16px auto 0;max-width:1120px"><span>Back from Apple Health?</span><button id="hPasteB">Import Health data</button></div>
+<main class="wrap" style="padding-top:22px">
+ <div class="cols">
+  <div>
+   <h2>Activity</h2>
+   <div id="feed"></div>
+  </div>
+  <div>
+   <div class="card"><h2>Last 12 weeks</h2><div id="t12"></div></div>
+   <div class="card"><h2>Personal bests</h2><div id="pbs"></div></div>
+   <div class="card" id="healthC">
+    <h2>Apple Health</h2>
+    <p class="muted">Pull steps, weight and workouts from your iPhone's Health app with one tap. It uses a free Apple Shortcut, set up once.</p>
+    <div class="row"><button id="hSync" class="dark">Sync from Health</button><button id="hHow">How to set it up</button></div>
+    <div id="hSteps" hidden class="small" style="margin-top:12px">
+     <ol style="padding-left:20px;margin:0;display:grid;gap:6px">
+      <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut exactly <b>Plate Health</b>.</li>
+      <li>Add <b>Find Health Samples</b>: Type Steps, Start Date is Today. Then add <b>Calculate Statistics</b>: Sum.</li>
+      <li>Add <b>Find Health Samples</b>: Type Weight, Sort by Start Date, Latest first, Limit 1.</li>
+      <li>Add <b>Find Health Samples</b>: Type Active Energy, Start Date is Today. Then <b>Calculate Statistics</b>: Sum.</li>
+      <li>Add <b>Text</b> with these lines, inserting each result as a variable:<br><code>PLATE</code><br><code>steps=</code>steps sum<br><code>weight_lb=</code>weight<br><code>active_kcal=</code>energy sum</li>
+      <li>Add <b>Copy to Clipboard</b> with that Text. Done.</li>
+      <li>Back in Plate, tap <b>Sync from Health</b>. It runs the shortcut, then tap <b>Import Health data</b> when you return.</li>
+     </ol>
+     <p class="muted small" style="margin-top:8px">Optional workouts line: <code>workout=run,32,5.1,410</code> (type, minutes, km, calories). Plate skips anything it already has.</p>
+    </div>
+   </div>
+  </div>
+ </div>
+</main>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+ <button id="tabFood" class="on" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Food</button>
+ <button id="tabTrain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Training</button>
+</nav>
+
+<dialog id="actD">
+ <form id="aF">
+  <div class="dh"><h3 id="aT">Log activity</h3><button type="button" id="aX" aria-label="Close">&#10005;</button></div>
+  <div class="db">
+   <div class="fl">Type</div>
+   <div class="seg" id="aType"></div>
+   <div class="f2">
+    <label style="grid-column:1/-1">Name<input id="aName" maxlength="80"></label>
+    <label>Date<input id="aDate" type="date"></label>
+    <label>Start time<input id="aTime" type="time"></label>
+    <label>Duration<span class="hh"><input id="aHr" type="number" inputmode="numeric" min="0" placeholder="h" aria-label="Hours"><input id="aMin" type="number" inputmode="numeric" min="0" max="59" placeholder="min" aria-label="Minutes"></span></label>
+    <label id="aDistL"><span id="aDistT">Distance (km)</span><input id="aDist" type="number" inputmode="decimal" step="0.01" min="0"></label>
+    <label>Effort<select id="aRpe"><option value="3">Easy</option><option value="5" selected>Moderate</option><option value="7">Hard</option><option value="9">All out</option></select></label>
+    <label>Avg heart rate (optional)<input id="aHr2" type="number" inputmode="numeric" min="40" max="230"></label>
+   </div>
+   <div id="aSetsW" hidden>
+    <div class="fl" style="margin-top:12px">Exercises</div>
+    <div id="aSets"></div>
+    <button type="button" id="aAddEx">Add exercise</button>
+    <datalist id="exList"></datalist>
+   </div>
+   <div id="aRoute" class="route"></div>
+   <label class="fl" style="margin-top:12px">Notes<textarea id="aNotes" rows="2" maxlength="500"></textarea></label>
+   <div class="status" id="aBurn" style="margin-top:12px"></div>
+  </div>
+  <div class="df"><button type="button" id="aDel" class="ghost">Delete</button><button type="button" id="aShare">Share</button><button class="go" type="submit">Save</button></div>
+ </form>
+</dialog>
+
+<dialog id="recD" class="rec">
+ <div class="recIn">
+  <div class="row" style="justify-content:space-between"><button id="recX" class="ghost">Close</button><div class="seg" id="recType" style="margin:0"></div></div>
+  <div class="recBig" id="recTime">0:00</div>
+  <div class="recGrid">
+   <div><b id="recDist">0.00</b><small id="recDistU">km</small></div>
+   <div><b id="recPace">--</b><small id="recPaceU">/km</small></div>
+   <div><b id="recKcal">0</b><small>calories</small></div>
+  </div>
+  <div class="route big" id="recMap"></div>
+  <div class="recGps" id="recGps">Waiting for GPS...</div>
+  <p class="small" style="opacity:.75;text-align:center;margin:6px 0 0">Keep Plate open while recording. iPhone pauses GPS for web apps when the screen locks, and Plate fills the gap with a straight line.</p>
+  <div class="recCtl">
+   <button id="recStart" class="recGo">Start</button>
+   <button id="recPause" hidden>Pause</button>
+   <button id="recFin" hidden class="recGo">Finish</button>
+  </div>
+ </div>
+</dialog>
 
 <dialog id="cam" class="cam">
  <div class="camwrap">

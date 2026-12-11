@@ -155,3 +155,60 @@ dialog::backdrop{background:rgba(20,10,30,.6)}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .slot h3 em{font-style:normal;font-weight:600;font-size:13px;margin-left:8px;color:var(--mute)}
 .slot h3 em.ok{color:var(--fib)}
+
+/* ---------- app shell: bottom tabs (clear of the iPhone home indicator) ---------- */
+html,body{overscroll-behavior-y:none}
+button,a,label,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:8px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid var(--line)}
+.tabs button{flex:1;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;font-size:12px;min-height:52px;color:var(--mute)}
+.tabs button.on{color:var(--acc)}
+.toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+
+/* ---------- training ---------- */
+.ttl{font-size:18px;margin-left:auto;margin-right:auto}
+.tweek{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;margin-top:18px}
+.tring{width:132px;height:132px;position:relative}
+.tring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.tring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.tring b{font-size:30px;font-weight:800}.tring small{font-size:12px;opacity:.75}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid4 div{background:rgba(255,255,255,.08);border-radius:14px;padding:10px 12px}
+.grid4 b{display:block;font-size:20px;font-weight:800}.grid4 span{font-size:13px;opacity:.75}
+@media(min-width:760px){.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:96px;margin-top:18px}
+.tbars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;opacity:.85}
+.tbars i{display:block;width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:var(--acc);min-height:3px}
+.tbars div.today span{font-weight:800;opacity:1}
+.btn .dot{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+.onDark{background:rgba(255,255,255,.12)!important;color:#fff!important}
+.act{display:block;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:12px;font-weight:400}
+.act .ah{display:flex;gap:12px;align-items:center}
+.act .ic{width:40px;height:40px;border-radius:12px;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.act .ah b{display:block;font-size:17px}.act .ah small{color:var(--mute);font-size:13px}
+.act .as{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}
+.act .as div{display:flex;flex-direction:column}.act .as span{font-size:12px;color:var(--mute)}.act .as b{font-size:17px}
+.act .sets{margin-top:8px;font-size:14px;color:var(--mute)}
+.act .pb{display:inline-block;background:var(--acc);color:#fff;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700;margin-left:6px}
+.route svg{display:block;width:100%;height:120px;margin-top:10px;background:light-dark(#ece6f0,#1a1520);border-radius:12px}
+.route.big svg{height:min(38vh,320px);background:rgba(255,255,255,.06)}
+.route polyline{fill:none;stroke:var(--acc);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.wk12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:end;height:110px}
+.wk12 div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--mute);gap:3px}
+.wk12 i{display:block;width:100%;background:var(--acc);opacity:.8;border-radius:5px 5px 2px 2px;min-height:2px}
+.pbl{display:grid;gap:8px}.pbl div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px}.pbl div:last-child{border:0}.pbl span{color:var(--mute)}
+.ex{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) auto;gap:6px;margin-bottom:6px;align-items:end}
+.ex label{font-size:12px;color:var(--mute)}
+code{background:var(--card);border-radius:6px;padding:0 5px;font-size:14px}
+/* recorder: full screen */
+dialog.rec{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;background:var(--deep);color:#fff;margin:0}
+.recIn{min-height:100%;display:flex;flex-direction:column;gap:14px;padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+.rec button{background:rgba(255,255,255,.12);color:#fff}.rec .seg button.on{background:#fff;color:var(--deep)}
+.recBig{font-size:clamp(64px,22vw,110px);font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1;margin-top:8px}
+.recGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.recGrid b{display:block;font-size:30px;font-variant-numeric:tabular-nums}.recGrid small{opacity:.75}
+.recGps{text-align:center;font-size:14px;opacity:.85}
+.recCtl{display:flex;gap:12px;justify-content:center;margin-top:auto}
+.recCtl button{min-height:64px;min-width:120px;border-radius:99px;font-size:18px;font-weight:800}
+.rec .recGo{background:var(--acc)!important}
+.hero #recB{background:var(--acc);color:#fff}.hero #recB .dot{background:#fff}
