@@ -172,7 +172,9 @@
     <label><span id="gHL">Height (cm)</span><span class="hh"><input id="gH" type="number" inputmode="numeric"><input id="gHin" type="number" inputmode="numeric" placeholder="in" aria-label="Height, inches" min="0" max="11" hidden></span></label>
     <label><span id="gWL">Weight (kg)</span><input id="gW" type="number" step="0.1" inputmode="decimal"></label>
     <label>Goal weight<input id="gGW" type="number" step="0.1" inputmode="decimal"></label>
-    <label>Activity<select id="gAct"><option value="1.2">Mostly sitting</option><option value="1.375">Light, 1 to 3 workouts a week</option><option value="1.55">Active, 3 to 5 workouts a week</option><option value="1.725">Very active</option></select></label>
+    <label>Daily activity (job and steps)<select id="gAct"><option value="1.2">Mostly sitting</option><option value="1.375">Light, 1 to 3 workouts a week</option><option value="1.55">Active, 3 to 5 workouts a week</option><option value="1.725">Very active</option></select></label>
+    <label>Training<select id="gTrain"><option value="none">No weights yet</option><option value="lift">Lifting 2 to 3 times a week</option><option value="lift4">Lifting 4 or more times a week</option><option value="endur">Running, cycling or sports</option></select></label>
+    <label>Meals a day<select id="gMeals"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
     <label>Aim<select id="gAim"><option value="lose1">Lose faster (1% a week)</option><option value="lose05">Lose steadily (0.5% a week)</option><option value="maintain">Maintain</option><option value="gain">Build muscle</option></select></label>
     <label>Weigh-in day<select id="gWday"></select></label>
     <label class="chk"><input type="checkbox" id="gPreg"> Pregnant or breastfeeding</label>
@@ -182,7 +184,10 @@
    <button type="button" id="gRestart" style="margin-top:10px">Restart journey from today</button>
    <div class="warn" id="gWarn" hidden></div>
    <div class="card" style="margin:16px 0 0">
-    <div class="muted" id="gWhy">Daily targets, worked out for you. Edit any number to set your own.</div>
+    <h3 style="margin:0 0 8px">Your plan</h3>
+    <div class="plan" id="gPlan"></div>
+    <div class="muted small" id="gWhy" style="margin-top:10px"></div>
+    <details id="gTune" style="margin-top:10px"><summary>Fine-tune the numbers</summary>
     <div class="f2" style="margin-top:10px">
      <label>Calories<input id="tK" type="number" inputmode="numeric"></label>
      <label>Protein (g)<input id="tP" type="number" inputmode="numeric"></label>
@@ -193,7 +198,8 @@
      <label>Strength sessions a week<input id="tS" type="number" inputmode="numeric"></label>
     </div>
     <div class="muted" id="gSplit" style="margin-top:8px;font-weight:600"></div>
-    <button type="button" id="gCalc" style="margin-top:10px">Recalculate from my details</button>
+    <button type="button" id="gCalc" style="margin-top:10px">Reset to my plan</button>
+    </details>
    </div>
   </div>
   <div class="df"><button class="go" type="submit">Save goals</button></div>

@@ -43,21 +43,26 @@ function calc(p){
  const floor=p.sex==='m'?1500:1200;
  if(kcal<floor){kcal=floor;warn.push(`Calories are held at ${floor}, the usual minimum without medical supervision. Weight will come off more slowly than the plan line shows.`)}
  kcal=Math.round(kcal/10)*10;
- // Protein: 1 g per lb of goal weight (2.2 g/kg), the same on every aim.
+ // Protein per kg of goal weight, by training: lifters 2.2 (1 g per lb), endurance 1.8, no weights 1.6.
  // With no goal set, current weight, capped at a BMI of 25 weight so it stays realistic.
+ const train=p.train||'lift';
  const protW=p.gw||(bmi>25?25*hm*hm:p.w);
- const pr=Math.round(protW*2.2/5)*5;
- const fa=Math.round(kcal*.27/9);
+ const gkg=train==='none'?1.6:train==='endur'?1.8:2.2;
+ const pr=Math.round(protW*gkg/5)*5;
+ // Fat 25 to 30% of calories; endurance and hard training leave more room for carbs.
+ const fatPct=train==='endur'||train==='lift4'?.25:.28;
+ const fa=Math.round(kcal*fatPct/9);
  const ca=Math.max(0,Math.round((kcal-pr*4-fa*9)/4));
  const fib=Math.max(25,Math.round(kcal*14/1000));
  const water=(p.sex==='m'?10:8)+(p.preg?1:0);
- const str=aim==='gain'?3:2;
+ const str=train==='lift4'?4:train==='lift'||aim==='gain'?3:2;
+ const meals=+p.meals||4,perMeal=Math.round(pr/meals/5)*5;
  if(p.gw){const gb=p.gw/(hm*hm);if(gb<18.5)warn.push(`Your goal weight is under a BMI of 18.5 (below ${(18.5*hm*hm*(p.units==='imperial'?LB:1)).toFixed(0)} ${p.units==='imperial'?'lb':'kg'} for your height). Consider a higher goal.`)}
- return{kcal,p:pr,c:ca,f:fa,fib,water,str,tdee,bmi,warn,aimUsed:aim,protW};
+ return{kcal,p:pr,c:ca,f:fa,fib,water,str,tdee,bmi,warn,aimUsed:aim,protW,gkg,perMeal,meals,train,rate};
 }
 const TK=['kcal','p','c','f','fib','water','str'];
 const withTargets=p=>{const t=calc(p);for(const k of TK)p[k]=t[k];return p};
-function defaultProfile(){const p={mv:2,units:'imperial',sex:'m',age:35,h:177.8,w:180/LB,gw:0,act:1.375,aim:'lose05',preg:false,wday:1};return withTargets(p)}
+function defaultProfile(){const p={mv:2,train:'lift',meals:4,units:'imperial',sex:'m',age:35,h:177.8,w:180/LB,gw:0,act:1.375,aim:'lose05',preg:false,wday:1};return withTargets(p)}
 if(!S.profile)S.profile=defaultProfile();
 {const P=S.profile;if(typeof P.aim==='number'||AIM_MAP[String(P.aim)])P.aim=AIM_MAP[String(P.aim)]||'lose05';if(P.fib==null){const t=calc(P);P.fib=t.fib;P.str=t.str}if(P.mv!==2){const t=calc(P);P.p=t.p;P.c=t.c;P.f=t.f;P.kcal=t.kcal;P.mv=2;save()}}
 
@@ -133,7 +138,8 @@ function render(){
  $('meals').innerHTML=SLOTS.map(([s,n])=>{
   const ms=d.meals.filter(m=>m.slot===s).sort((a,b)=>a.t-b.t);
   const sum=ms.reduce((a,m)=>a+(+m.kcal||0),0);
-  return `<div class="slot"><h3>${n}<span>${sum?r0(sum)+' cal':''}</span></h3>${ms.length?ms.map(m=>`<button class="meal" data-id="${esc(m.id)}">${m.img&&m.img.startsWith('data:image/')?`<img src="${esc(m.img)}" alt="">`:`<span class="ph">${esc((m.name||'?')[0].toUpperCase())}</span>`}<span class="nm"><b>${esc(m.name)}</b><small>P ${r0(m.p)} · C ${r0(m.c)} · F ${r0(m.f)} · Fibre ${r0(m.fib)}</small></span><span class="kc">${r0(m.kcal)}</span></button>`).join(''):`<div class="empty">Nothing logged yet.</div>`}</div>`;
+  const pm=Math.round(P.p/(P.meals||4)/5)*5,ps=ms.reduce((a,m)=>a+(+m.p||0),0);
+  return `<div class="slot"><h3>${n}${s!=='snack'&&ms.length?`<em class="${ps>=pm-5?'ok':''}">${r0(ps)} of ${pm} g protein</em>`:''}<span>${sum?r0(sum)+' cal':''}</span></h3>${ms.length?ms.map(m=>`<button class="meal" data-id="${esc(m.id)}">${m.img&&m.img.startsWith('data:image/')?`<img src="${esc(m.img)}" alt="">`:`<span class="ph">${esc((m.name||'?')[0].toUpperCase())}</span>`}<span class="nm"><b>${esc(m.name)}</b><small>P ${r0(m.p)} · C ${r0(m.c)} · F ${r0(m.f)} · Fibre ${r0(m.fib)}</small></span><span class="kc">${r0(m.kcal)}</span></button>`).join(''):`<div class="empty">Nothing logged yet.</div>`}</div>`;
  }).join('');
  renderWeek();renderRecent();renderJourney();renderSmart();renderCheck();
 }
@@ -463,23 +469,28 @@ function fillGoals(){
  G('gUnits').value=P.units;G('gSex').value=P.sex;G('gAge').value=P.age;
  G('gWL').textContent=imp?'Weight (lb)':'Weight (kg)';G('gSWL').textContent=imp?'Start weight (lb)':'Start weight (kg)';
  setHeight(P.h,imp);G('gW').value=(imp?P.w*LB:P.w).toFixed(1);G('gGW').value=P.gw?(imp?P.gw*LB:P.gw).toFixed(1):'';
- G('gAct').value=String(P.act);G('gAim').value=P.aim;G('gPreg').checked=!!P.preg;G('gWday').value=String(P.wday??1);
- G('gSD').value=j.sd;G('gSW').value=(imp?j.sw*LB:j.sw).toFixed(1);
+ G('gAct').value=String(P.act);G('gTrain').value=P.train||'lift';G('gMeals').value=String(P.meals||4);G('gTune').open=false;G('gAim').value=P.aim;G('gPreg').checked=!!P.preg;G('gWday').value=String(P.wday??1);
+ G('gSD').value=j.sd;G('gSW').value=(imp?j.sw*LB:j.sw).toFixed(1);syncStart();
  for(const [id,k] of [['tK','kcal'],['tP','p'],['tC','c'],['tF','f'],['tFib','fib'],['tW','water'],['tS','str']])G(id).value=P[k]??'';
  showWhy(calc(readGoals()));
 }
 function readGoals(){
  const imp=G('gUnits').value==='imperial',kg=v=>imp?v/LB:v;
- return{units:G('gUnits').value,sex:G('gSex').value,age:+G('gAge').value||30,h:heightCm(imp),w:kg(+G('gW').value)||70,gw:+G('gGW').value?kg(+G('gGW').value):0,act:+G('gAct').value,aim:G('gAim').value,preg:G('gPreg').checked,wday:+G('gWday').value,
+ return{units:G('gUnits').value,sex:G('gSex').value,age:+G('gAge').value||30,h:heightCm(imp),w:kg(+G('gW').value)||70,gw:+G('gGW').value?kg(+G('gGW').value):0,act:+G('gAct').value,aim:G('gAim').value,train:G('gTrain').value,meals:+G('gMeals').value,preg:G('gPreg').checked,wday:+G('gWday').value,
   sd:/^\d{4}-\d\d-\d\d$/.test(G('gSD').value)?G('gSD').value:jinfo().sd,sw:+G('gSW').value?kg(+G('gSW').value):jinfo().sw,tdee:gTdee};
 }
 function showWhy(t){
  G('gWarn').hidden=!t.warn.length;G('gWarn').textContent=t.warn.join(' ');
- const imp=G('gUnits').value==='imperial',pw=imp?`${Math.round(t.protW*LB)} lb`:`${Math.round(t.protW)} kg`;
- G('gWhy').textContent=`Maintenance is about ${t.tdee.toLocaleString()} calories${gTdee?' (from Smart adjust)':' (formula estimate)'}. Protein is ${imp?'1 g per lb':'2.2 g per kg'} of ${G('gGW').value?'your goal weight':'a healthy weight for your height'} (${pw}). Fat is about 27% of calories, and carbs fill the rest. Change any number and the others adjust.`;
+ const imp=G('gUnits').value==='imperial',U=imp?LB:1,u=imp?'lb':'kg',pw=Math.round(t.protW*U);
+ const rateTxt=t.rate?`${(t.rate*U).toFixed(1)} ${u} a week`:t.aimUsed==='gain'?'slow gain':'hold steady';
+ const box=(v,l,w)=>`<div${w?' class="wide"':''}><b>${v}</b><small>${l}</small></div>`;
+ G('gPlan').innerHTML=box((+G('tK').value||t.kcal).toLocaleString(),'calories a day')+box((+G('tP').value||t.p)+' g','protein')+box((+G('tC').value||t.c)+' g','carbs')+box((+G('tF').value||t.f)+' g','fat')
+  +box(t.fib+' g','fibre')+box(t.water+' glasses','water')+box(t.str+' a week','strength sessions')+box(Math.round((+G('tP').value||t.p)/t.meals/5)*5+' g','protein per meal ('+t.meals+' meals)')
+  +box(rateTxt,'expected pace')+(t.tdee?box(t.tdee.toLocaleString(),'maintenance calories'+(gTdee?' (measured)':'')):'');
+ G('gWhy').textContent=`How this was built: maintenance from your size, age and activity${gTdee?' (corrected by Smart adjust)':''}, then ${t.aimUsed==='maintain'?'kept at maintenance':t.aimUsed==='gain'?'10% above it for muscle':'a deficit for your pace'}. Protein is ${imp?(t.gkg/2.2).toFixed(2).replace(/0$/,'')+' g per lb':t.gkg+' g per kg'} of ${G('gGW').value?'your goal weight':'a healthy weight for your height'} (${pw} ${u}), set for your training. Fat is ${t.train==='endur'||t.train==='lift4'?25:28}% of calories and carbs fill the rest. Everything updates as you type.`;
  showSplit();
 }
-function showSplit(){const k=+G('tK').value||0,p=+G('tP').value||0,c=+G('tC').value||0,f=+G('tF').value||0,sp=split(k,p,c,f),sum=p*4+c*4+f*9;
+function showSplit(){if(!showSplit.busy){showSplit.busy=1;try{showWhy(calc(readGoals()))}finally{showSplit.busy=0}return}const k=+G('tK').value||0,p=+G('tP').value||0,c=+G('tC').value||0,f=+G('tF').value||0,sp=split(k,p,c,f),sum=p*4+c*4+f*9;
  G('gSplit').textContent=`${sp.p}% protein · ${sp.c}% carbs · ${sp.f}% fat${Math.abs(sum-k)>15?` (adds up to ${Math.round(sum).toLocaleString()} calories)`:''}`}
 // keep calories and macros in step: calories, protein or fat change the carbs; carbs change the calories
 const carbFill=()=>{G('tC').value=Math.max(0,Math.round(((+G('tK').value||0)-(+G('tP').value||0)*4-(+G('tF').value||0)*9)/4));showSplit()};
@@ -488,11 +499,13 @@ G('tC').addEventListener('input',()=>{G('tK').value=Math.round((+G('tP').value||
 G('gCalc').onclick=()=>{const t=calc(readGoals());for(const [id,k] of [['tK','kcal'],['tP','p'],['tC','c'],['tF','f'],['tFib','fib'],['tW','water'],['tS','str']])G(id).value=t[k];showWhy(t)};
 G('gUnits').onchange=()=>{const n=G('gUnits').value==='imperial',imp=!n,kg=v=>imp?v/LB:v,h=heightCm(imp),w=kg(+G('gW').value),gw=+G('gGW').value?kg(+G('gGW').value):0,sw=+G('gSW').value?kg(+G('gSW').value):0,show=v=>v?(n?v*LB:v).toFixed(1):'';
  G('gWL').textContent=n?'Weight (lb)':'Weight (kg)';G('gSWL').textContent=n?'Start weight (lb)':'Start weight (kg)';setHeight(h,n);G('gW').value=show(w);G('gGW').value=show(gw);G('gSW').value=show(sw)};
+const syncStart=()=>{const wk=Object.keys(S.days).filter(k=>S.days[k].weight&&k<today());if(wk.length)return;if(+G('gW').value){G('gSW').value=G('gW').value;G('gSD').value=today()}};
+G('gW').addEventListener('input',syncStart);G('gW').addEventListener('change',syncStart);
 G('gRestart').onclick=()=>{const imp=G('gUnits').value==='imperial',w=jinfo().curW;G('gSD').value=today();G('gSW').value=(imp?w*LB:w).toFixed(1)};
-['gSex','gAge','gH','gHin','gW','gGW','gAct','gAim','gPreg'].forEach(id=>G(id).addEventListener('change',()=>{if(['gW','gAct','gSex','gAge','gH','gHin'].includes(id))gTdee=0;G('gCalc').click()}));
+['gSex','gAge','gH','gHin','gW','gGW','gAct','gAim','gPreg','gTrain','gMeals'].forEach(id=>{const f=()=>{if(['gW','gAct','gSex','gAge','gH','gHin'].includes(id))gTdee=0;G('gCalc').click()};G(id).addEventListener('change',f);if(G(id).tagName==='INPUT'&&G(id).type!=='checkbox')G(id).addEventListener('input',f)});
 $('gear').onclick=()=>{fillGoals();$('goals').showModal()};
 G('gX').onclick=()=>$('goals').close();
-G('gF').onsubmit=e=>{e.preventDefault();const p=readGoals(),t=calc(p);Object.assign(p,{kcal:+G('tK').value||t.kcal,p:+G('tP').value||t.p,c:+G('tC').value||t.c,f:+G('tF').value||t.f,fib:+G('tFib').value||t.fib,water:+G('tW').value||t.water,str:+G('tS').value||t.str});S.profile=p;save();$('goals').close();render();toast('Goals saved')};
+G('gF').onsubmit=e=>{e.preventDefault();const p=readGoals(),t=calc(p);Object.assign(p,{perMeal:0,kcal:+G('tK').value||t.kcal,p:+G('tP').value||t.p,c:+G('tC').value||t.c,f:+G('tF').value||t.f,fib:+G('tFib').value||t.fib,water:+G('tW').value||t.water,str:+G('tS').value||t.str});S.profile=p;{const d=day(today());if(!d.weight)d.weight=p.w}save();$('goals').close();render();toast('Goals saved')};
 G('gF').addEventListener('submit',()=>{S.profile.mv=2;save()});
 
 // ---------- backup ----------

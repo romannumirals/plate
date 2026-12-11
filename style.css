@@ -146,3 +146,12 @@ dialog::backdrop{background:rgba(20,10,30,.6)}
 .check li{padding-left:14px;border-left:3px solid var(--acc);font-size:15px}
 .check li.ok{border-color:var(--fib)}
 .item .q{max-width:110px}
+
+.plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.plan div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}
+.plan b{display:block;font-size:20px;font-weight:800}
+.plan small{color:var(--mute);font-size:13px}
+.plan .wide{grid-column:1/-1}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.slot h3 em{font-style:normal;font-weight:600;font-size:13px;margin-left:8px;color:var(--mute)}
+.slot h3 em.ok{color:var(--fib)}
