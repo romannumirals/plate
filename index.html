@@ -102,7 +102,7 @@
   <div class="howgrid">
    <div><h3>Calories</h3><p>Your resting burn uses the Mifflin-St Jeor equation, the most accurate of the common formulas in validation studies, times your activity level. After about three weeks of logging, Smart adjust can replace this estimate with what your own intake and weight trend show.</p></div>
    <div><h3>Pace</h3><p>Weight loss is set as a share of body weight: 0.5% a week, or 1% a week (capped at 1 kg). Gaining for muscle uses a small surplus of about 10%, since bigger surpluses mostly add fat. Projections slow down as you get lighter, because the body burns less as weight falls.</p></div>
-   <div><h3>Protein</h3><p>1.6 g per kg to maintain, 1.8 g to build muscle and 2.0 g while losing weight, to protect muscle. Above a healthy body weight, Plate uses the weight at a BMI of 25 so the number stays realistic.</p></div>
+   <div><h3>Protein</h3><p>1 g per lb of your goal weight (2.2 g per kg), whether you are losing, maintaining or building. Studies find muscle gain levels off around 0.7 g per lb, and higher intakes help hold on to muscle while losing fat, so this covers both with a margin. With no goal set, Plate uses a healthy weight for your height.</p></div>
    <div><h3>Fibre, fat, water, training</h3><p>Fibre: 14 g per 1,000 calories, at least 25 g. Fat: about 27% of calories. Water: about 2.0 L a day for women and 2.5 L for men, from all drinks. Strength training at least twice a week, the World Health Organization minimum.</p></div>
   </div>
   <p class="muted small">Plate gives general guidance, not medical advice. It won't set a deficit for under-18s, during pregnancy or breastfeeding, or for an underweight BMI. If you have a health condition, an eating disorder history, or take weight-loss medication, check targets with your doctor.</p>
@@ -192,6 +192,7 @@
      <label>Water (glasses of 250 ml)<input id="tW" type="number" inputmode="numeric"></label>
      <label>Strength sessions a week<input id="tS" type="number" inputmode="numeric"></label>
     </div>
+    <div class="muted" id="gSplit" style="margin-top:8px;font-weight:600"></div>
     <button type="button" id="gCalc" style="margin-top:10px">Recalculate from my details</button>
    </div>
   </div>

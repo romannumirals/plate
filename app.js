@@ -43,24 +43,26 @@ function calc(p){
  const floor=p.sex==='m'?1500:1200;
  if(kcal<floor){kcal=floor;warn.push(`Calories are held at ${floor}, the usual minimum without medical supervision. Weight will come off more slowly than the plan line shows.`)}
  kcal=Math.round(kcal/10)*10;
- const refW=bmi>25?25*hm*hm:p.w;
- const gkg=aim.startsWith('lose')?2.0:aim==='gain'?1.8:1.6;
- const pr=Math.round(refW*gkg);
+ // Protein: 1 g per lb of goal weight (2.2 g/kg), the same on every aim.
+ // With no goal set, current weight, capped at a BMI of 25 weight so it stays realistic.
+ const protW=p.gw||(bmi>25?25*hm*hm:p.w);
+ const pr=Math.round(protW*2.2/5)*5;
  const fa=Math.round(kcal*.27/9);
  const ca=Math.max(0,Math.round((kcal-pr*4-fa*9)/4));
  const fib=Math.max(25,Math.round(kcal*14/1000));
  const water=(p.sex==='m'?10:8)+(p.preg?1:0);
  const str=aim==='gain'?3:2;
  if(p.gw){const gb=p.gw/(hm*hm);if(gb<18.5)warn.push(`Your goal weight is under a BMI of 18.5 (below ${(18.5*hm*hm*(p.units==='imperial'?LB:1)).toFixed(0)} ${p.units==='imperial'?'lb':'kg'} for your height). Consider a higher goal.`)}
- return{kcal,p:pr,c:ca,f:fa,fib,water,str,tdee,bmi,warn,aimUsed:aim};
+ return{kcal,p:pr,c:ca,f:fa,fib,water,str,tdee,bmi,warn,aimUsed:aim,protW};
 }
 const TK=['kcal','p','c','f','fib','water','str'];
 const withTargets=p=>{const t=calc(p);for(const k of TK)p[k]=t[k];return p};
-function defaultProfile(){const p={units:'imperial',sex:'m',age:35,h:177.8,w:180/LB,gw:0,act:1.375,aim:'lose05',preg:false,wday:1};return withTargets(p)}
+function defaultProfile(){const p={mv:2,units:'imperial',sex:'m',age:35,h:177.8,w:180/LB,gw:0,act:1.375,aim:'lose05',preg:false,wday:1};return withTargets(p)}
 if(!S.profile)S.profile=defaultProfile();
-{const P=S.profile;if(typeof P.aim==='number'||AIM_MAP[String(P.aim)])P.aim=AIM_MAP[String(P.aim)]||'lose05';if(P.fib==null){const t=calc(P);P.fib=t.fib;P.str=t.str}}
+{const P=S.profile;if(typeof P.aim==='number'||AIM_MAP[String(P.aim)])P.aim=AIM_MAP[String(P.aim)]||'lose05';if(P.fib==null){const t=calc(P);P.fib=t.fib;P.str=t.str}if(P.mv!==2){const t=calc(P);P.p=t.p;P.c=t.c;P.f=t.f;P.kcal=t.kcal;P.mv=2;save()}}
 
 // ---------- helpers ----------
+const split=(kcal,p,c,f)=>{const tot=p*4+c*4+f*9||1;return{p:Math.round(p*400/tot),c:Math.round(c*400/tot),f:Math.round(f*900/tot)}};
 const wDisp=kg=>S.profile.units==='imperial'?kg*LB:kg;
 const unit=()=>S.profile.units==='imperial'?'lb':'kg';
 const fmtW=kg=>wDisp(kg).toFixed(1);
@@ -123,7 +125,7 @@ function render(){
  $('sGoal').textContent=P.kcal.toLocaleString();
  $('sEat').textContent=r0(t.kcal).toLocaleString();
  $('sStreak').textContent=streak();
- $('macros').innerHTML=[['p','Protein'],['c','Carbs'],['f','Fat'],['fib','Fibre']].map(([k,n])=>`<div class="mac"><div><span>${n}</span><span><b>${r0(t[k])}</b> / ${P[k]} g</span></div><div class="bar"><i style="width:${Math.min(100,t[k]/P[k]*100||0)}%;background:var(--${k})"></i></div></div>`).join('');
+ $('macros').innerHTML=[['p','Protein'],['c','Carbs'],['f','Fat'],['fib','Fibre']].map(([k,n])=>`<div class="mac"><div><span>${n}</span><span><b>${r0(t[k])}</b> / ${P[k]} g</span></div><div class="bar"><i style="width:${Math.min(100,t[k]/P[k]*100||0)}%;background:var(--${k})"></i></div></div>`).join('')+(()=>{const sp=split(P.kcal,P.p,P.c,P.f);return `<div class="muted small">Your split: ${sp.p}% protein · ${sp.c}% carbs · ${sp.f}% fat</div>`})();
  const W=P.water||8;
  $('water').innerHTML='<span>Water</span>'+Array.from({length:W},(_,i)=>`<button class="glass" data-g="${i}" aria-label="${i+1} glasses"><svg viewBox="0 0 24 32"><path d="M3 2h18l-2.5 27h-13z" fill="${i<d.water?'#8fcbff':'none'}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>`).join('')+`<span style="margin-left:4px">${d.water||0}/${W}</span>`;
  $('strB').setAttribute('aria-pressed',d.str?'true':'false');
@@ -473,8 +475,16 @@ function readGoals(){
 }
 function showWhy(t){
  G('gWarn').hidden=!t.warn.length;G('gWarn').textContent=t.warn.join(' ');
- G('gWhy').textContent=`Maintenance about ${t.tdee.toLocaleString()} calories${gTdee?' (from Smart adjust)':' (formula estimate)'}. Targets below follow the research on the How Plate sets your targets section. Edit any number to set your own.`;
+ const imp=G('gUnits').value==='imperial',pw=imp?`${Math.round(t.protW*LB)} lb`:`${Math.round(t.protW)} kg`;
+ G('gWhy').textContent=`Maintenance is about ${t.tdee.toLocaleString()} calories${gTdee?' (from Smart adjust)':' (formula estimate)'}. Protein is ${imp?'1 g per lb':'2.2 g per kg'} of ${G('gGW').value?'your goal weight':'a healthy weight for your height'} (${pw}). Fat is about 27% of calories, and carbs fill the rest. Change any number and the others adjust.`;
+ showSplit();
 }
+function showSplit(){const k=+G('tK').value||0,p=+G('tP').value||0,c=+G('tC').value||0,f=+G('tF').value||0,sp=split(k,p,c,f),sum=p*4+c*4+f*9;
+ G('gSplit').textContent=`${sp.p}% protein · ${sp.c}% carbs · ${sp.f}% fat${Math.abs(sum-k)>15?` (adds up to ${Math.round(sum).toLocaleString()} calories)`:''}`}
+// keep calories and macros in step: calories, protein or fat change the carbs; carbs change the calories
+const carbFill=()=>{G('tC').value=Math.max(0,Math.round(((+G('tK').value||0)-(+G('tP').value||0)*4-(+G('tF').value||0)*9)/4));showSplit()};
+G('tK').addEventListener('input',carbFill);G('tP').addEventListener('input',carbFill);G('tF').addEventListener('input',carbFill);
+G('tC').addEventListener('input',()=>{G('tK').value=Math.round((+G('tP').value||0)*4+(+G('tC').value||0)*4+(+G('tF').value||0)*9);showSplit()});
 G('gCalc').onclick=()=>{const t=calc(readGoals());for(const [id,k] of [['tK','kcal'],['tP','p'],['tC','c'],['tF','f'],['tFib','fib'],['tW','water'],['tS','str']])G(id).value=t[k];showWhy(t)};
 G('gUnits').onchange=()=>{const n=G('gUnits').value==='imperial',imp=!n,kg=v=>imp?v/LB:v,h=heightCm(imp),w=kg(+G('gW').value),gw=+G('gGW').value?kg(+G('gGW').value):0,sw=+G('gSW').value?kg(+G('gSW').value):0,show=v=>v?(n?v*LB:v).toFixed(1):'';
  G('gWL').textContent=n?'Weight (lb)':'Weight (kg)';G('gSWL').textContent=n?'Start weight (lb)':'Start weight (kg)';setHeight(h,n);G('gW').value=show(w);G('gGW').value=show(gw);G('gSW').value=show(sw)};
@@ -483,6 +493,7 @@ G('gRestart').onclick=()=>{const imp=G('gUnits').value==='imperial',w=jinfo().cu
 $('gear').onclick=()=>{fillGoals();$('goals').showModal()};
 G('gX').onclick=()=>$('goals').close();
 G('gF').onsubmit=e=>{e.preventDefault();const p=readGoals(),t=calc(p);Object.assign(p,{kcal:+G('tK').value||t.kcal,p:+G('tP').value||t.p,c:+G('tC').value||t.c,f:+G('tF').value||t.f,fib:+G('tFib').value||t.fib,water:+G('tW').value||t.water,str:+G('tS').value||t.str});S.profile=p;save();$('goals').close();render();toast('Goals saved')};
+G('gF').addEventListener('submit',()=>{S.profile.mv=2;save()});
 
 // ---------- backup ----------
 $('exportB').onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`plate-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
