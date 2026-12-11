@@ -139,6 +139,8 @@ function render(){
   const ms=d.meals.filter(m=>m.slot===s).sort((a,b)=>a.t-b.t);
   const sum=ms.reduce((a,m)=>a+(+m.kcal||0),0);
   const pm=Math.round(P.p/(P.meals||4)/5)*5,ps=ms.reduce((a,m)=>a+(+m.p||0),0);
+  const ys=!ms.length&&(S.days[addDays(cur,-1)]?.meals||[]).filter(m=>m.slot===s),yk=ys&&ys.reduce((a,m)=>a+(+m.kcal||0),0);
+  if(ys&&ys.length)return `<div class="slot"><h3>${n}</h3><button class="copyY" data-copy="${s}">Same as yesterday: ${esc(ys.map(m=>m.name).join(', ').slice(0,60))} · ${r0(yk)} cal</button></div>`;
   return `<div class="slot"><h3>${n}${s!=='snack'&&ms.length?`<em class="${ps>=pm-5?'ok':''}">${r0(ps)} of ${pm} g protein</em>`:''}<span>${sum?r0(sum)+' cal':''}</span></h3>${ms.length?ms.map(m=>`<button class="meal" data-id="${esc(m.id)}">${m.img&&m.img.startsWith('data:image/')?`<img src="${esc(m.img)}" alt="">`:`<span class="ph">${esc((m.name||'?')[0].toUpperCase())}</span>`}<span class="nm"><b>${esc(m.name)}</b><small>P ${r0(m.p)} · C ${r0(m.c)} · F ${r0(m.f)} · Fibre ${r0(m.fib)}</small></span><span class="kc">${r0(m.kcal)}</span></button>`).join(''):`<div class="empty">Nothing logged yet.</div>`}</div>`;
  }).join('');
  renderWeek();renderRecent();renderJourney();renderSmart();renderCheck();
@@ -155,11 +157,11 @@ function renderWeek(){
  $('wkStats').innerHTML=`<div><b>${r0(pAvg)} g</b><span>protein a day (target ${P.p})</span></div><div><b>${r0(fAvg)} g</b><span>fibre a day (target ${P.fib})</span></div><div><b>${str} of ${P.str||2}</b><span>strength sessions</span></div>`;
 }
 function renderRecent(){
- const seen=new Map();
- for(const k of Object.keys(S.days).sort().reverse())for(const m of [...S.days[k].meals].reverse()){const n=(m.name||'').trim().toLowerCase();if(n&&!seen.has(n))seen.set(n,m)}
- const list=[...seen.values()].slice(0,10);
- $('recent').innerHTML=list.map((m,i)=>`<button data-r="${i}">+ ${esc(m.name)} · ${r0(m.kcal)}</button>`).join('');
- $('recent').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const m=list[+b.dataset.r];const c=JSON.parse(JSON.stringify(m));c.id=uid();c.t=Date.now();c.slot=slotNow();day(cur).meals.push(c);save();render();toast('Added '+m.name,()=>{const d=day(cur);d.meals=d.meals.filter(x=>x.id!==c.id);save();render()})};
+ const seen=new Map(),from=addDays(today(),-30);
+ for(const k of Object.keys(S.days).sort().reverse())for(const m of [...S.days[k].meals].reverse()){const n=(m.name||'').trim().toLowerCase();if(!n)continue;const e=seen.get(n);if(e){if(k>=from)e.n++}else seen.set(n,{m,n:k>=from?1:0})}
+ const list=[...seen.values()].sort((a,b)=>b.n-a.n).slice(0,12).map(x=>x.m);
+ $('recent').innerHTML=list.length?'<span class="chipL">Your usuals</span>'+list.map((m,i)=>`<button data-r="${i}">+ ${esc(m.name.length>34?m.name.slice(0,32)+'…':m.name)} · ${r0(m.kcal)}</button>`).join(''):'';
+ $('recent').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const m=list[+b.dataset.r];const c=JSON.parse(JSON.stringify(m));c.id=uid();c.t=Date.now();c.slot=qSlotNow();day(cur).meals.push(c);save();render();toast('Added '+m.name,()=>{const d=day(cur);d.meals=d.meals.filter(x=>x.id!==c.id);save();render()})};
 }
 function renderJourney(){
  const u=unit(),j=jinfo();
@@ -291,10 +293,11 @@ function offItem(p){
  if(k100>0)return{name,portion:'100 g',kcal:k100,p:hd('proteins')??0,c:hd('carbohydrates')??0,f:hd('fat')??0,fib:hd('fiber')??0};
  return null;
 }
+const stem=w=>w.replace(/(ies)$/,'y').replace(/(oes|ches|shes|xes)$/,m=>m.slice(0,-2)).replace(/([^s])s$/,'$1');
 function localMatches(q){
- const words=q.toLowerCase().split(/\s+/).filter(Boolean);if(!words.length)return[];
+ const words=q.toLowerCase().replace(/[^a-z0-9%\s'-]/g,' ').split(/\s+/).filter(w=>w&&!['of','the','some','fresh','plain'].includes(w)).map(stem);if(!words.length)return[];
  const mine=Object.values(S.products).map(p=>({...p,mine:true}));
- return [...mine,...FOODS].map(f=>{const n=f.name.toLowerCase();if(!words.every(w=>n.includes(w)))return null;return{f,score:(n.startsWith(words[0])?0:1)+(f.mine?-0.5:0)}}).filter(Boolean).sort((a,b)=>a.score-b.score).slice(0,8).map(x=>x.f);
+ return [...mine,...FOODS].map(f=>{const n=f.name.toLowerCase(),ns=n.replace(/[^a-z0-9\s]/g,' ').split(/\s+/).map(stem).join(' ');if(!words.every(w=>ns.includes(w)||n.includes(w)))return null;return{f,score:(n.startsWith(words[0])?0:1)+(f.mine?-0.5:0)}}).filter(Boolean).sort((a,b)=>a.score-b.score).slice(0,8).map(x=>x.f);
 }
 let sAbort=null,sTimer=0,sCache=new Map(),sShown=[];
 function resBtn(f,i){return `<button type="button" class="res" data-r="${i}"><span><b>${esc(f.name)}</b><small>${esc(f.portion||'')}${f.mine?' · your product':''}</small></span><span>${r0(f.kcal)}</span></button>`}
@@ -335,7 +338,105 @@ $('sRes').onclick=e=>{
  $('sI').value='';$('sRes').innerHTML='';drawSheet();
  toast('Added '+f.name+'. Adjust servings if needed.');
 };
-$('descF').onsubmit=e=>{e.preventDefault();const t=$('descI').value.trim();$('descI').value='';openSheet(null,{query:t});if(!t)$('sI').focus()};
+// ---------- quick logging on the main screen ----------
+// one tap adds a food; typing "2 eggs, banana, coffee" and pressing Enter logs them all
+let qSlot=null,qAbort=null,qTimer=0,qShown=[];
+const qSlotNow=()=>qSlot||slotNow();
+function renderQSlot(){$('qSlot').innerHTML=SLOTS.map(([s,n])=>`<button type="button" data-s="${s}" class="${qSlotNow()===s?'on':''}">${n}</button>`).join('')}
+$('qSlot').onclick=e=>{const b=e.target.closest('[data-s]');if(b){qSlot=b.dataset.s;renderQSlot()}};
+const itemOf=(f,q=1)=>({name:f.name,portion:f.portion||'',kcal:+f.kcal||0,p:+f.p||0,c:+f.c||0,f:+f.f||0,fib:+f.fib||0,q});
+function logItems(items,name){
+ const t={kcal:0,p:0,c:0,f:0,fib:0};for(const it of items)for(const k in t)t[k]+=(+it[k]||0)*(+it.q||1);
+ const m={id:uid(),t:Date.now(),slot:qSlotNow(),name:name||items.map(i=>(i.q&&i.q!==1?(+i.q.toFixed(2))+' × ':'')+i.name.split(',')[0]).join(', '),items,img:'',code:'',kcal:r0(t.kcal),p:r0(t.p),c:r0(t.c),f:r0(t.f),fib:r0(t.fib)};
+ day(cur).meals.push(m);save();render();
+ const sn=SLOTS.find(s=>s[0]===m.slot)[1];
+ toast(`Added to ${sn}: ${m.name.slice(0,60)} (${m.kcal} cal)`,()=>{const d=day(cur);d.meals=d.meals.filter(x=>x.id!==m.id);save();render()});
+ return m;
+}
+function qResBtn(f,i){return `<div class="qr"><button type="button" class="qrn" data-o="${i}"><b>${esc(f.name)}</b><small>${esc(f.portion||'')} · ${r0(f.kcal)} cal${f.mine?' · yours':''}</small></button><button type="button" class="qadd" data-a="${i}" aria-label="Add ${esc(f.name)}">+</button></div>`}
+function qShow(local,remote,state){
+ qShown=[...local,...(remote||[])];const q=$('descI').value.trim();qShown.q=q;
+ let h='';
+ if(/^\d{2,4}$/.test(q))h+=`<div class="qr"><button type="button" class="qrn" data-cal="${+q}"><b>Quick add ${+q} calories</b><small>When you just know the number</small></button><button type="button" class="qadd" data-cal="${+q}" aria-label="Add ${+q} calories">+</button></div>`;
+ if(isMulti(q))h+=`<div class="qr"><button type="button" class="qrn" data-multi="1"><b>Log all: ${esc(q)}</b><small>Or press Enter</small></button><button type="button" class="qadd" data-multi="1" aria-label="Log all">+</button></div>`;
+ h+=local.map((f,i)=>qResBtn(f,i)).join('');
+ if(state==='loading')h+='<h4><span class="spin"></span>Searching packaged foods...</h4>';
+ else if(state==='error')h+=`<h4>${navigator.onLine?'Packaged food search is busy. Try again in a moment.':'Offline: common foods only.'}</h4>`;
+ else if(remote?.length)h+='<h4>Packaged foods</h4>'+remote.map((f,i)=>qResBtn(f,local.length+i)).join('');
+ else if(remote&&!local.length&&!h)h+='<h4>No matches. Try fewer words, scan the barcode, or add it by hand.</h4>';
+ $('qRes').innerHTML=h;$('qRes').hidden=!h;
+}
+async function offSearch(q,signal){
+ const key=q.toLowerCase();if(sCache.has(key))return sCache.get(key);
+ const qs=new URLSearchParams({search_terms:q,search_simple:'1',action:'process',json:'1',page_size:'24',sort_by:'unique_scans_n',fields:OFF_FIELDS});
+ const get=async host=>{const r=await fetch(`${host}/cgi/search.pl?${qs}`,{signal});if(!r.ok)throw 0;const d=await r.json();return (d.products||[]).map(p=>{const it=offItem(p);return it&&{...it,code:String(p.code||'')}}).filter(Boolean).slice(0,10)};
+ let items=[];try{items=await get(OFF_CA)}catch(e){if(e?.name==='AbortError')throw e}
+ if(!items.length)items=await get(OFF);
+ sCache.set(key,items);return items;
+}
+function qSearch(q){
+ q=q.trim();clearTimeout(qTimer);qAbort?.abort();
+ if(!q){$('qRes').hidden=true;$('qRes').innerHTML='';return}
+ if(isMulti(q)||/^\d+$/.test(q)){qShow(isMulti(q)?[]:[],null);return}
+ const local=localMatches(q);
+ if(q.length<3){qShow(local,null);return}
+ if(sCache.has(q.toLowerCase())){qShow(local,sCache.get(q.toLowerCase()));return}
+ qShow(local,null,'loading');
+ qTimer=setTimeout(async()=>{qAbort=new AbortController();const c=qAbort;try{const r=await offSearch(q,c.signal);if(c===qAbort)qShow(localMatches($('descI').value.trim()),r)}catch(e){if(e?.name!=='AbortError'&&c===qAbort)qShow(local,null,'error')}},450);
+}
+// "2 eggs, a banana and 150 g chicken breast"
+const NUMW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,half:.5,'½':.5,'¼':.25};
+const isMulti=q=>/,|\+|\band\b|\bwith\b|^\s*(\d+(\.\d+)?|\d\/\d|a|an|one|two|three|four|five|six|half)\s+\S|^\s*\d+(\.\d+)?\s*(g|grams?|ml)\b/i.test(q);
+function parseMulti(q){
+ const parts=q.split(/\s*(?:,|\+|\band\b|\bwith\b|&)\s*/i).map(s=>s.trim()).filter(Boolean),ok=[],miss=[];
+ for(let p of parts){
+  let qty=1,grams=0,m;
+  if((m=p.match(/^(\d+(?:\.\d+)?)\s*(g|grams?|ml)\b\s*(?:of\s+)?(.*)$/i))){grams=+m[1];p=m[3]}
+  else if((m=p.match(/^(\d+(?:\.\d+)?|\d\/\d)\s+(.*)$/))){qty=m[1].includes('/')?(+m[1][0])/(+m[1][2]):+m[1];p=m[2]}
+  else if((m=p.match(/^(a|an|one|two|three|four|five|six|half)\s+(.*)$/i))){qty=NUMW[m[1].toLowerCase()];p=m[2]}
+  p=p.replace(/^(cups?|slices?|pieces?|scoops?|tbsp|tablespoons?|tsp|bowls?|glass(es)?|cans?|oz|of)\s+/i,'').replace(/^of\s+/i,'');
+  const f=localMatches(p)[0];
+  if(!f){miss.push(p);continue}
+  if(grams){const g=+(String(f.portion).match(/(\d+(?:\.\d+)?)\s*(?:g|ml)\b/i)||[])[1];qty=g?grams/g:grams/100}
+  ok.push(itemOf(f,+qty.toFixed(2)));
+ }
+ return{ok,miss};
+}
+function logMulti(q){
+ const {ok,miss}=parseMulti(q);
+ $('descI').value='';qSearch('');$('descI').blur();
+ if(!ok.length){openSheet(null,{query:miss[0]||q});return}
+ const m=logItems(ok);
+ if(miss.length)setTimeout(()=>{toast(`Couldn't find: ${miss.join(', ')}. Tap the meal to add ${miss.length>1?'them':'it'}.`)},2600);
+ return m;
+}
+$('descI').addEventListener('input',e=>qSearch(e.target.value));
+$('descI').addEventListener('focus',()=>renderQSlot());
+$('descF').onsubmit=e=>{
+ e.preventDefault();const q=$('descI').value.trim();if(!q){$('descI').focus();return}
+ if(/^\d{2,4}$/.test(q)){logItems([{name:'Quick add',portion:'',kcal:+q,p:0,c:0,f:0,fib:0,q:1}],'Quick add');$('descI').value='';qSearch('');return}
+ if(isMulti(q)){logMulti(q);return}
+ const f=localMatches(q)[0]||(qShown.q===q?qShown[0]:null);
+ if(f){logItems([itemOf(f)]);$('descI').value='';qSearch('');$('descI').blur()}else qSearch(q);
+};
+$('qRes').onclick=e=>{
+ const a=e.target.closest('[data-a]'),o=e.target.closest('[data-o]'),c=e.target.closest('[data-cal]'),mu=e.target.closest('[data-multi]');
+ const done=()=>{$('descI').value='';qSearch('')};
+ if(c){logItems([{name:'Quick add',portion:'',kcal:+c.dataset.cal,p:0,c:0,f:0,fib:0,q:1}],'Quick add');done();return}
+ if(mu){logMulti($('descI').value);return}
+ if(a){const f=qShown[+a.dataset.a];if(f){logItems([itemOf(f)]);done()}return}
+ if(o){const f=qShown[+o.dataset.o];if(f){done();openSheet(null);draft.slot=qSlotNow();draft.items.push(itemOf(f));drawSheet()}}
+};
+document.addEventListener('click',e=>{if(!e.target.closest('.add'))$('qRes').hidden=true});
+// same as yesterday, per meal slot
+$('meals').addEventListener('click',e=>{
+ const b=e.target.closest('[data-copy]');if(!b)return;e.stopPropagation();
+ const s=b.dataset.copy,y=S.days[addDays(cur,-1)]?.meals.filter(m=>m.slot===s)||[];
+ const added=y.map(m=>({...JSON.parse(JSON.stringify(m)),id:uid(),t:Date.now()}));day(cur).meals.push(...added);save();render();
+ toast(`Copied yesterday's ${SLOTS.find(x=>x[0]===s)[1].toLowerCase()}`,()=>{const ids=new Set(added.map(m=>m.id));const d=day(cur);d.meals=d.meals.filter(m=>!ids.has(m.id));save();render()});
+},true);
+renderQSlot();
+
 
 // ---------- barcode scanner ----------
 let stream=null,scanTimer=0,zx=null,detector=null,scanBusy=false,zxReader=null;
@@ -564,7 +665,8 @@ function setView(v){
  if(v==='train')rT();scrollTo(0,0);
  try{history.replaceState(null,'',v==='train'?'#training':location.pathname)}catch(e){}
 }
-$('tabFood').onclick=()=>setView('food');$('tabTrain').onclick=()=>setView('train');
+$('tabFood').onclick=()=>setView('food');
+$('tabAdd').onclick=()=>{if(view!=='food')setView('food');const i=$('descI');i.focus({preventScroll:true});document.querySelector('.add').scrollIntoView({block:'start',behavior:'smooth'});renderQSlot()};$('tabTrain').onclick=()=>setView('train');
 $('gear2').onclick=()=>$('gear').click();
 
 function pbIndex(){

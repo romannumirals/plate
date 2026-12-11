@@ -52,10 +52,12 @@
     <button class="btn" id="scanB"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan barcode</button>
    </div>
    <form class="desc" id="descF">
-    <input id="descI" type="search" placeholder="Search foods: chicken breast, oats, Cheerios" autocomplete="off" aria-label="Search foods to log">
-    <button type="submit">Search</button>
+    <input id="descI" type="search" enterkeyhint="done" placeholder="2 eggs, toast, coffee" autocomplete="off" autocorrect="off" aria-label="Type foods to log, or search">
+    <button type="submit">Add</button>
    </form>
   </div>
+  <div class="qslot seg" id="qSlot" aria-label="Meal to add to"></div>
+  <div class="qres" id="qRes" hidden></div>
   <div class="chips" id="recent"></div>
  </div>
 </section>
@@ -185,6 +187,7 @@
 
 <nav class="tabs" aria-label="Sections">
  <button id="tabFood" class="on" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Food</button>
+ <button id="tabAdd" class="tabAdd" aria-label="Add food"><span>+</span></button>
  <button id="tabTrain"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Training</button>
 </nav>
 
