@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plate: free calorie tracker</title>
+<meta name="description" content="Free calorie and macro tracker. Scan a barcode or search foods to log calories, protein, carbs, fat and fibre. Goal timeline, weekly weigh-ins and evidence-based targets. No account needed.">
+<meta name="theme-color" content="#2d1b3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Plate">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+ <div class="wrap">
+  <div class="top">
+   <div class="logo">plate<span>.</span></div>
+   <div class="datenav"><button id="prev" aria-label="Previous day">&#8249;</button><b id="dlabel">Today</b><button id="next" aria-label="Next day">&#8250;</button></div>
+   <button id="gear">Goals</button>
+  </div>
+  <div class="grid">
+   <div class="ringbox">
+    <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" stroke="rgba(255,255,255,.14)"/><circle id="rfill" cx="100" cy="100" r="88" stroke="var(--acc)" stroke-dasharray="553" stroke-dashoffset="553"/></svg>
+    <div class="ringlab"><b id="left">0</b><span id="leftlab">calories left</span></div>
+   </div>
+   <div>
+    <div class="stats">
+     <div class="stat"><b id="sGoal">0</b><span>Goal</span></div>
+     <div class="stat"><b id="sEat">0</b><span>Eaten</span></div>
+     <div class="stat"><b id="sStreak">0</b><span>Day streak</span></div>
+     <div class="stat"><b id="sPct">0%</b><span>To goal</span></div>
+    </div>
+    <div id="macros"></div>
+    <div class="water" id="water"></div>
+    <button class="strbtn" id="strB" aria-pressed="false">Strength workout today</button>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="add">
+ <div class="wrap">
+  <div class="addrow">
+   <div class="snaps">
+    <button class="btn" id="scanB"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan barcode</button>
+   </div>
+   <form class="desc" id="descF">
+    <input id="descI" type="search" placeholder="Search foods: chicken breast, oats, Cheerios" autocomplete="off" aria-label="Search foods to log">
+    <button type="submit">Search</button>
+   </form>
+  </div>
+  <div class="chips" id="recent"></div>
+ </div>
+</section>
+
+<main class="wrap">
+ <div class="due" id="jDue" hidden><span id="jDueT"></span><button id="jDueB">Log it now</button></div>
+ <div class="install" id="install" hidden><span id="installT">Install Plate on your home screen for one-tap logging.</span><button id="installB">Install</button><button id="installX" class="ghost" aria-label="Dismiss">Not now</button></div>
+ <div class="cols">
+  <div>
+   <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Meals</h2><button id="manual">Add manually</button></div>
+   <div id="meals"></div>
+   <div class="card" id="checkC">
+    <h2>Daily check</h2>
+    <ul class="check" id="check"></ul>
+   </div>
+  </div>
+  <div>
+   <div class="card" id="jC">
+    <h2>Your journey</h2>
+    <div class="row" style="align-items:flex-end"><div class="big" id="jPct">0%</div><div class="muted" id="jSub"></div></div>
+    <div class="pbar"><i id="jBar"></i></div>
+    <div class="ms" id="jMs"></div>
+    <div class="jfig" id="jFig"></div>
+    <svg id="wsvg" role="img" aria-label="Weight timeline against plan"></svg>
+    <div class="muted" id="wInfo"></div>
+    <form class="row" id="wF" style="margin-top:14px"><input id="wI" type="number" step="0.1" inputmode="decimal" style="flex:1" placeholder="Weigh-in" aria-label="Weight"><span id="wU" class="muted">kg</span><button>Log weigh-in</button></form>
+    <div class="muted small" style="margin-top:6px">Weighing daily or several times a week gives a truer trend. Each week below shows the average.</div>
+    <h3 class="h3">Weekly weigh-ins</h3>
+    <div id="jWeeks"></div>
+   </div>
+   <div class="card">
+    <h2>This week</h2>
+    <div class="row"><div class="big" id="avg">0</div><div class="muted">average calories on logged days</div></div>
+    <div class="week" id="week"></div>
+    <div class="wkstats" id="wkStats"></div>
+   </div>
+   <div class="card" id="smart" hidden>
+    <h2>Smart adjust</h2>
+    <div id="smartT" class="muted"></div>
+    <button id="smartB" class="dark" style="margin-top:10px">Use this</button>
+   </div>
+  </div>
+ </div>
+
+ <section class="how" id="how">
+  <h2>How Plate sets your targets</h2>
+  <div class="howgrid">
+   <div><h3>Calories</h3><p>Your resting burn uses the Mifflin-St Jeor equation, the most accurate of the common formulas in validation studies, times your activity level. After about three weeks of logging, Smart adjust can replace this estimate with what your own intake and weight trend show.</p></div>
+   <div><h3>Pace</h3><p>Weight loss is set as a share of body weight: 0.5% a week, or 1% a week (capped at 1 kg). Gaining for muscle uses a small surplus of about 10%, since bigger surpluses mostly add fat. Projections slow down as you get lighter, because the body burns less as weight falls.</p></div>
+   <div><h3>Protein</h3><p>1.6 g per kg to maintain, 1.8 g to build muscle and 2.0 g while losing weight, to protect muscle. Above a healthy body weight, Plate uses the weight at a BMI of 25 so the number stays realistic.</p></div>
+   <div><h3>Fibre, fat, water, training</h3><p>Fibre: 14 g per 1,000 calories, at least 25 g. Fat: about 27% of calories. Water: about 2.0 L a day for women and 2.5 L for men, from all drinks. Strength training at least twice a week, the World Health Organization minimum.</p></div>
+  </div>
+  <p class="muted small">Plate gives general guidance, not medical advice. It won't set a deficit for under-18s, during pregnancy or breastfeeding, or for an underweight BMI. If you have a health condition, an eating disorder history, or take weight-loss medication, check targets with your doctor.</p>
+  <details class="src"><summary>Sources</summary>
+   <ul>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/12963943/" rel="noopener">Frankenfield et al., validation of resting metabolic rate equations</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/28698222/" rel="noopener">Morton et al. 2018, protein and resistance training meta-analysis</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/35187864/" rel="noopener">Nunes et al. 2022, protein intake and muscle in healthy adults</a></li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/35133628/" rel="noopener">Review: the rate of weight loss and body composition (2022)</a></li>
+    <li><a href="https://link.springer.com/article/10.1186/s40798-023-00651-y" rel="noopener">Helms et al. 2023, surplus size in trained lifters</a></li>
+    <li><a href="https://www.nature.com/articles/ijo2013112.pdf" rel="noopener">Hall and Chow, why the 3,500 calorie rule overestimates</a></li>
+    <li><a href="https://www.aafp.org/pubs/afp/issues/2026/0700/practice-guidelines-dietary-guidelines.html" rel="noopener">Dietary Guidelines for Americans 2025 to 2030 summary</a></li>
+    <li><a href="https://www.efsa.europa.eu/en/press/news/nda100326" rel="noopener">EFSA reference values for water, fibre and fat</a></li>
+    <li><a href="https://fdc.nal.usda.gov/" rel="noopener">USDA FoodData Central (common foods list)</a> and <a href="https://world.openfoodfacts.org/" rel="noopener">Open Food Facts (packaged foods)</a></li>
+   </ul>
+  </details>
+ </section>
+
+ <section class="how">
+  <h2>Your data</h2>
+  <p class="muted">Everything stays on this device. There is no account and nothing is stored on a server. Food searches and barcode lookups go to Open Food Facts, a free and open food database. Back up now and then, especially before changing phones.</p>
+  <div class="row"><button id="exportB">Download backup</button><label class="btn2">Restore backup<input type="file" id="importI" accept="application/json,.json"></label></div>
+ </section>
+</main>
+
+<dialog id="cam" class="cam">
+ <div class="camwrap">
+  <video id="vid" playsinline muted autoplay></video>
+  <div class="reticle" id="reticle"></div>
+  <div class="camtop"><span id="camT">Line up the barcode</span><button id="camX" aria-label="Close camera">&#10005;</button></div>
+  <div class="cambot">
+   <div class="row" style="justify-content:center;gap:16px">
+    <label class="ghostbtn">Photo of barcode<input type="file" id="camFile" accept="image/*"></label>
+    <button id="camType" class="ghostbtn">Type number</button>
+   </div>
+  </div>
+ </div>
+</dialog>
+
+<dialog id="sheet">
+ <form method="dialog" id="sheetF">
+  <div class="dh"><h3 id="shT">New meal</h3><button type="button" id="shX" aria-label="Close">&#10005;</button></div>
+  <div class="db">
+   <div class="status" id="shS" hidden></div>
+   <div class="row" id="bcRow" hidden style="margin-bottom:12px"><input id="bcI" inputmode="numeric" autocomplete="off" placeholder="Barcode number" aria-label="Barcode number" style="flex:1"><button type="button" id="bcGo">Look up</button></div>
+   <label class="fl">Meal name<input id="mName" style="margin-top:4px"></label>
+   <div class="fl" style="margin-top:12px">Meal</div>
+   <div class="seg" id="slotSeg"></div>
+   <div class="sbox"><input id="sI" type="search" placeholder="Add a food: search, e.g. banana, Greek yogurt" autocomplete="off" aria-label="Search foods to add"><div id="sRes" class="sres"></div></div>
+   <div id="items"></div>
+   <button type="button" id="addItem">Add food by hand</button>
+   <div class="tot"><span>Total</span><span id="tot">0 cal</span></div>
+   <div class="muted" id="totM"></div>
+  </div>
+  <div class="df"><button type="button" class="del" id="mDel" hidden>Delete</button><button type="button" id="mCancel">Cancel</button><button type="button" class="go" id="mSave">Save meal</button></div>
+ </form>
+</dialog>
+
+<dialog id="goals">
+ <form id="gF">
+  <div class="dh"><h3>Your goals</h3><button type="button" id="gX" aria-label="Close">&#10005;</button></div>
+  <div class="db">
+   <div class="f2">
+    <label>Units<select id="gUnits"><option value="metric">kg, cm</option><option value="imperial">lb, ft/in</option></select></label>
+    <label>Sex<select id="gSex"><option value="f">Female</option><option value="m">Male</option></select></label>
+    <label>Age<input id="gAge" type="number" inputmode="numeric"></label>
+    <label><span id="gHL">Height (cm)</span><span class="hh"><input id="gH" type="number" inputmode="numeric"><input id="gHin" type="number" inputmode="numeric" placeholder="in" aria-label="Height, inches" min="0" max="11" hidden></span></label>
+    <label><span id="gWL">Weight (kg)</span><input id="gW" type="number" step="0.1" inputmode="decimal"></label>
+    <label>Goal weight<input id="gGW" type="number" step="0.1" inputmode="decimal"></label>
+    <label>Activity<select id="gAct"><option value="1.2">Mostly sitting</option><option value="1.375">Light, 1 to 3 workouts a week</option><option value="1.55">Active, 3 to 5 workouts a week</option><option value="1.725">Very active</option></select></label>
+    <label>Aim<select id="gAim"><option value="lose1">Lose faster (1% a week)</option><option value="lose05">Lose steadily (0.5% a week)</option><option value="maintain">Maintain</option><option value="gain">Build muscle</option></select></label>
+    <label>Weigh-in day<select id="gWday"></select></label>
+    <label class="chk"><input type="checkbox" id="gPreg"> Pregnant or breastfeeding</label>
+    <label>Journey start<input id="gSD" type="date"></label>
+    <label><span id="gSWL">Start weight (kg)</span><input id="gSW" type="number" step="0.1" inputmode="decimal"></label>
+   </div>
+   <button type="button" id="gRestart" style="margin-top:10px">Restart journey from today</button>
+   <div class="warn" id="gWarn" hidden></div>
+   <div class="card" style="margin:16px 0 0">
+    <div class="muted" id="gWhy">Daily targets, worked out for you. Edit any number to set your own.</div>
+    <div class="f2" style="margin-top:10px">
+     <label>Calories<input id="tK" type="number" inputmode="numeric"></label>
+     <label>Protein (g)<input id="tP" type="number" inputmode="numeric"></label>
+     <label>Carbs (g)<input id="tC" type="number" inputmode="numeric"></label>
+     <label>Fat (g)<input id="tF" type="number" inputmode="numeric"></label>
+     <label>Fibre (g)<input id="tFib" type="number" inputmode="numeric"></label>
+     <label>Water (glasses of 250 ml)<input id="tW" type="number" inputmode="numeric"></label>
+     <label>Strength sessions a week<input id="tS" type="number" inputmode="numeric"></label>
+    </div>
+    <button type="button" id="gCalc" style="margin-top:10px">Recalculate from my details</button>
+   </div>
+  </div>
+  <div class="df"><button class="go" type="submit">Save goals</button></div>
+ </form>
+</dialog>
+
+<div class="toast" id="toast" hidden><span id="toastT"></span><button id="toastB">Undo</button></div>
+<script src="foods.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
